@@ -1,0 +1,1034 @@
+{
+    "$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "factoryName": {
+            "type": "string",
+            "metadata": "Data Factory name",
+            "defaultValue": "yashchhonkardfproject"
+        },
+        "lsdatalake_accountKey": {
+            "type": "secureString",
+            "metadata": "Secure string for 'accountKey' of 'lsdatalake'"
+        },
+        "AzureSqlDatabase1_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'AzureSqlDatabase1'"
+        },
+        "ls_onprem_file_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'ls_onprem_file'"
+        },
+        "lsdatalake_properties_typeProperties_url": {
+            "type": "string",
+            "defaultValue": "https://adfyashstorageproject.dfs.core.windows.net/"
+        },
+        "HttpServer2_properties_typeProperties_url": {
+            "type": "string",
+            "defaultValue": "https://raw.githubusercontent.com/"
+        },
+        "AzureSqlDatabase1_properties_typeProperties_server": {
+            "type": "string",
+            "defaultValue": "adfprojectyash.database.windows.net"
+        },
+        "AzureSqlDatabase1_properties_typeProperties_database": {
+            "type": "string",
+            "defaultValue": "adfprojectdb"
+        },
+        "AzureSqlDatabase1_properties_typeProperties_userName": {
+            "type": "string",
+            "defaultValue": "adminyash"
+        },
+        "ls_onprem_file_properties_typeProperties_host": {
+            "type": "string",
+            "defaultValue": "C:\\ADF_Project"
+        },
+        "ls_onprem_file_properties_typeProperties_userId": {
+            "type": "string",
+            "defaultValue": "yashs"
+        }
+    },
+    "variables": {
+        "factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+    },
+    "resources": [
+        {
+            "name": "[concat(parameters('factoryName'), '/Yash-Selfhosted')]",
+            "type": "Microsoft.DataFactory/factories/integrationRuntimes",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "type": "SelfHosted",
+                "typeProperties": {}
+            },
+            "dependsOn": []
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/lsdatalake')]",
+            "type": "Microsoft.DataFactory/factories/linkedServices",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "annotations": [],
+                "type": "AzureBlobFS",
+                "typeProperties": {
+                    "url": "[parameters('lsdatalake_properties_typeProperties_url')]",
+                    "accountKey": {
+                        "type": "SecureString",
+                        "value": "[parameters('lsdatalake_accountKey')]"
+                    }
+                }
+            },
+            "dependsOn": []
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/HttpServer2')]",
+            "type": "Microsoft.DataFactory/factories/linkedServices",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "annotations": [],
+                "type": "HttpServer",
+                "typeProperties": {
+                    "url": "[parameters('HttpServer2_properties_typeProperties_url')]",
+                    "enableServerCertificateValidation": true,
+                    "authenticationType": "Anonymous"
+                }
+            },
+            "dependsOn": []
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/AzureSqlDatabase1')]",
+            "type": "Microsoft.DataFactory/factories/linkedServices",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "annotations": [],
+                "type": "AzureSqlDatabase",
+                "typeProperties": {
+                    "server": "[parameters('AzureSqlDatabase1_properties_typeProperties_server')]",
+                    "database": "[parameters('AzureSqlDatabase1_properties_typeProperties_database')]",
+                    "encrypt": "mandatory",
+                    "trustServerCertificate": false,
+                    "authenticationType": "SQL",
+                    "userName": "[parameters('AzureSqlDatabase1_properties_typeProperties_userName')]",
+                    "password": {
+                        "type": "SecureString",
+                        "value": "[parameters('AzureSqlDatabase1_password')]"
+                    }
+                }
+            },
+            "dependsOn": []
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/ls_onprem_file')]",
+            "type": "Microsoft.DataFactory/factories/linkedServices",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "annotations": [],
+                "type": "FileServer",
+                "typeProperties": {
+                    "host": "[parameters('ls_onprem_file_properties_typeProperties_host')]",
+                    "userId": "[parameters('ls_onprem_file_properties_typeProperties_userId')]",
+                    "password": {
+                        "type": "SecureString",
+                        "value": "[parameters('ls_onprem_file_password')]"
+                    }
+                },
+                "connectVia": {
+                    "referenceName": "Yash-Selfhosted",
+                    "type": "IntegrationRuntimeReference"
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/integrationRuntimes/Yash-Selfhosted')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/onprem_sink')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "lsdatalake",
+                    "type": "LinkedServiceReference"
+                },
+                "parameters": {
+                    "p_file_name": {
+                        "type": "string"
+                    }
+                },
+                "annotations": [],
+                "type": "DelimitedText",
+                "typeProperties": {
+                    "location": {
+                        "type": "AzureBlobFSLocation",
+                        "fileName": {
+                            "value": "@dataset().p_file_name",
+                            "type": "Expression"
+                        },
+                        "folderPath": "onprem",
+                        "fileSystem": "bronze"
+                    },
+                    "columnDelimiter": ",",
+                    "escapeChar": "\\",
+                    "firstRowAsHeader": true,
+                    "quoteChar": "\""
+                },
+                "schema": []
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/lsdatalake')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/ds_sink_api')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "lsdatalake",
+                    "type": "LinkedServiceReference"
+                },
+                "annotations": [],
+                "type": "Json",
+                "typeProperties": {
+                    "location": {
+                        "type": "AzureBlobFSLocation",
+                        "fileName": "DimAiport.json",
+                        "folderPath": "github",
+                        "fileSystem": "bronze"
+                    }
+                },
+                "schema": {}
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/lsdatalake')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/ds_src_api')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "HttpServer2",
+                    "type": "LinkedServiceReference"
+                },
+                "annotations": [],
+                "type": "Json",
+                "typeProperties": {
+                    "location": {
+                        "type": "HttpServerLocation",
+                        "relativeUrl": "anshlambagit/AnshLambaYoutube/refs/heads/main/ADF_Project/DimAirport.json"
+                    }
+                },
+                "schema": {}
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/HttpServer2')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/Json1')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "lsdatalake",
+                    "type": "LinkedServiceReference"
+                },
+                "annotations": [],
+                "type": "Json",
+                "typeProperties": {
+                    "location": {
+                        "type": "AzureBlobFSLocation",
+                        "fileName": "empty.json",
+                        "folderPath": "monitor/emptyjson",
+                        "fileSystem": "bronze"
+                    }
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {}
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/lsdatalake')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/ds_SQL_Azure')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "AzureSqlDatabase1",
+                    "type": "LinkedServiceReference"
+                },
+                "annotations": [],
+                "type": "AzureSqlTable",
+                "schema": [],
+                "typeProperties": {
+                    "schema": "dbo",
+                    "table": "FactBookings"
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/AzureSqlDatabase1')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/ds_sql')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "lsdatalake",
+                    "type": "LinkedServiceReference"
+                },
+                "annotations": [],
+                "type": "Parquet",
+                "typeProperties": {
+                    "location": {
+                        "type": "AzureBlobFSLocation",
+                        "folderPath": "sql",
+                        "fileSystem": "bronze"
+                    },
+                    "compressionCodec": "snappy"
+                },
+                "schema": []
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/lsdatalake')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/ds_lookup')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "lsdatalake",
+                    "type": "LinkedServiceReference"
+                },
+                "annotations": [],
+                "type": "Json",
+                "typeProperties": {
+                    "location": {
+                        "type": "AzureBlobFSLocation",
+                        "fileName": "lastload.json",
+                        "folderPath": "monitor/lastload",
+                        "fileSystem": "bronze"
+                    }
+                },
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "lastload": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/lsdatalake')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/onprem_source')]",
+            "type": "Microsoft.DataFactory/factories/datasets",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "linkedServiceName": {
+                    "referenceName": "ls_onprem_file",
+                    "type": "LinkedServiceReference"
+                },
+                "parameters": {
+                    "p_file_name": {
+                        "type": "string"
+                    }
+                },
+                "annotations": [],
+                "type": "DelimitedText",
+                "typeProperties": {
+                    "location": {
+                        "type": "FileServerLocation",
+                        "fileName": {
+                            "value": "@dataset().p_file_name",
+                            "type": "Expression"
+                        }
+                    },
+                    "columnDelimiter": ",",
+                    "escapeChar": "\\",
+                    "firstRowAsHeader": true,
+                    "quoteChar": "\""
+                },
+                "schema": []
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/linkedServices/ls_onprem_file')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/API_ingestion')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "WebAPICall",
+                        "type": "WebActivity",
+                        "dependsOn": [],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "method": "GET",
+                            "headers": {},
+                            "url": "https://raw.githubusercontent.com/anshlambagit/AnshLambaYoutube/refs/heads/main/ADF_Project/DimAirport.json"
+                        }
+                    },
+                    {
+                        "name": "CopyAPIData",
+                        "type": "Copy",
+                        "dependsOn": [
+                            {
+                                "activity": "WebAPICall",
+                                "dependencyConditions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        ],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "JsonSource",
+                                "storeSettings": {
+                                    "type": "HttpReadSettings",
+                                    "requestMethod": "GET"
+                                },
+                                "formatSettings": {
+                                    "type": "JsonReadSettings"
+                                }
+                            },
+                            "sink": {
+                                "type": "JsonSink",
+                                "storeSettings": {
+                                    "type": "AzureBlobFSWriteSettings"
+                                },
+                                "formatSettings": {
+                                    "type": "JsonWriteSettings"
+                                }
+                            },
+                            "enableStaging": false,
+                            "translator": {
+                                "type": "TabularTranslator",
+                                "mappings": [
+                                    {
+                                        "source": {
+                                            "path": "$['airport_id']"
+                                        },
+                                        "sink": {
+                                            "path": "$['airport_id']"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "path": "$['airport_name']"
+                                        },
+                                        "sink": {
+                                            "path": "$['airport_name']"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "path": "$['city']"
+                                        },
+                                        "sink": {
+                                            "path": "$['city']"
+                                        }
+                                    },
+                                    {
+                                        "source": {
+                                            "path": "$['country']"
+                                        },
+                                        "sink": {
+                                            "path": "$['country']"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        "inputs": [
+                            {
+                                "referenceName": "ds_src_api",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "referenceName": "ds_sink_api",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        ]
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "annotations": [],
+                "lastPublishTime": "2025-08-25T05:44:26Z"
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/datasets/ds_src_api')]",
+                "[concat(variables('factoryId'), '/datasets/ds_sink_api')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/SQLToDatalake')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "CopySQLData",
+                        "type": "Copy",
+                        "dependsOn": [
+                            {
+                                "activity": "Lastload",
+                                "dependencyConditions": [
+                                    "Succeeded"
+                                ]
+                            },
+                            {
+                                "activity": "LatestLoad",
+                                "dependencyConditions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        ],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "AzureSqlSource",
+                                "sqlReaderQuery": {
+                                    "value": "SELECT * FROM dbo.FactBookings WHERE booking_date > '@{activity('Lastload').output.firstRow.Lastload}' AND booking_date <= '@{activity('LatestLoad').output.firstRow.LatestLoad}'",
+                                    "type": "Expression"
+                                },
+                                "queryTimeout": "02:00:00",
+                                "partitionOption": "None"
+                            },
+                            "sink": {
+                                "type": "ParquetSink",
+                                "storeSettings": {
+                                    "type": "AzureBlobFSWriteSettings"
+                                },
+                                "formatSettings": {
+                                    "type": "ParquetWriteSettings"
+                                }
+                            },
+                            "enableStaging": false,
+                            "translator": {
+                                "type": "TabularTranslator",
+                                "typeConversion": true,
+                                "typeConversionSettings": {
+                                    "allowDataTruncation": true,
+                                    "treatBooleanAsNumber": false
+                                }
+                            }
+                        },
+                        "inputs": [
+                            {
+                                "referenceName": "ds_SQL_Azure",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "referenceName": "ds_sql",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        ]
+                    },
+                    {
+                        "name": "Set variable1",
+                        "type": "SetVariable",
+                        "dependsOn": [],
+                        "policy": {
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "variableName": "v_now",
+                            "value": {
+                                "value": "@utcNow()",
+                                "type": "Expression"
+                            }
+                        }
+                    },
+                    {
+                        "name": "Lastload",
+                        "type": "Lookup",
+                        "dependsOn": [],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "JsonSource",
+                                "storeSettings": {
+                                    "type": "AzureBlobFSReadSettings",
+                                    "recursive": true,
+                                    "enablePartitionDiscovery": false
+                                },
+                                "formatSettings": {
+                                    "type": "JsonReadSettings"
+                                }
+                            },
+                            "dataset": {
+                                "referenceName": "ds_lookup",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        }
+                    },
+                    {
+                        "name": "LatestLoad",
+                        "type": "Lookup",
+                        "dependsOn": [],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "AzureSqlSource",
+                                "sqlReaderQuery": {
+                                    "value": "Select Max(booking_date) as latestload\nfrom dbo.FactBookings",
+                                    "type": "Expression"
+                                },
+                                "queryTimeout": "02:00:00",
+                                "partitionOption": "None"
+                            },
+                            "dataset": {
+                                "referenceName": "ds_SQL_Azure",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        }
+                    },
+                    {
+                        "name": "WaterMark",
+                        "type": "Copy",
+                        "dependsOn": [
+                            {
+                                "activity": "CopySQLData",
+                                "dependencyConditions": [
+                                    "Succeeded"
+                                ]
+                            }
+                        ],
+                        "policy": {
+                            "timeout": "0.12:00:00",
+                            "retry": 0,
+                            "retryIntervalInSeconds": 30,
+                            "secureOutput": false,
+                            "secureInput": false
+                        },
+                        "userProperties": [],
+                        "typeProperties": {
+                            "source": {
+                                "type": "JsonSource",
+                                "additionalColumns": [
+                                    {
+                                        "name": "lastload",
+                                        "value": {
+                                            "value": "@activity('LatestLoad').output.firstRow.LatestLoad",
+                                            "type": "Expression"
+                                        }
+                                    }
+                                ],
+                                "storeSettings": {
+                                    "type": "AzureBlobFSReadSettings",
+                                    "recursive": true,
+                                    "enablePartitionDiscovery": false
+                                },
+                                "formatSettings": {
+                                    "type": "JsonReadSettings"
+                                }
+                            },
+                            "sink": {
+                                "type": "JsonSink",
+                                "storeSettings": {
+                                    "type": "AzureBlobFSWriteSettings"
+                                },
+                                "formatSettings": {
+                                    "type": "JsonWriteSettings"
+                                }
+                            },
+                            "enableStaging": false
+                        },
+                        "inputs": [
+                            {
+                                "referenceName": "Json1",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        ],
+                        "outputs": [
+                            {
+                                "referenceName": "ds_lookup",
+                                "type": "DatasetReference",
+                                "parameters": {}
+                            }
+                        ]
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "variables": {
+                    "v_now": {
+                        "type": "String"
+                    }
+                },
+                "annotations": [],
+                "lastPublishTime": "2025-08-25T18:04:01Z"
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/datasets/ds_SQL_Azure')]",
+                "[concat(variables('factoryId'), '/datasets/ds_sql')]",
+                "[concat(variables('factoryId'), '/datasets/ds_lookup')]",
+                "[concat(variables('factoryId'), '/datasets/Json1')]"
+            ]
+        },
+        {
+            "name": "[concat(parameters('factoryName'), '/onprem_ingestion')]",
+            "type": "Microsoft.DataFactory/factories/pipelines",
+            "apiVersion": "2018-06-01",
+            "properties": {
+                "activities": [
+                    {
+                        "name": "ForEachFile",
+                        "type": "ForEach",
+                        "dependsOn": [],
+                        "userProperties": [],
+                        "typeProperties": {
+                            "items": {
+                                "value": "@pipeline().parameters.files",
+                                "type": "Expression"
+                            },
+                            "isSequential": false,
+                            "activities": [
+                                {
+                                    "name": "Copy data1",
+                                    "type": "Copy",
+                                    "dependsOn": [],
+                                    "policy": {
+                                        "timeout": "0.12:00:00",
+                                        "retry": 0,
+                                        "retryIntervalInSeconds": 30,
+                                        "secureOutput": false,
+                                        "secureInput": false
+                                    },
+                                    "userProperties": [],
+                                    "typeProperties": {
+                                        "source": {
+                                            "type": "DelimitedTextSource",
+                                            "storeSettings": {
+                                                "type": "FileServerReadSettings",
+                                                "recursive": true,
+                                                "enablePartitionDiscovery": false
+                                            },
+                                            "formatSettings": {
+                                                "type": "DelimitedTextReadSettings"
+                                            }
+                                        },
+                                        "sink": {
+                                            "type": "DelimitedTextSink",
+                                            "storeSettings": {
+                                                "type": "AzureBlobFSWriteSettings"
+                                            },
+                                            "formatSettings": {
+                                                "type": "DelimitedTextWriteSettings",
+                                                "quoteAllText": true,
+                                                "fileExtension": ".txt"
+                                            }
+                                        },
+                                        "enableStaging": false,
+                                        "translator": {
+                                            "value": "@if(equals(item().file_name,'DimPassenger.csv'),pipeline().parameters.p_mapping_passenger,\nif(equals(item().file_name,'DimAirline.csv'),pipeline().parameters.p_mapping_airline,pipeline().parameters.p_mapping_flight))",
+                                            "type": "Expression"
+                                        }
+                                    },
+                                    "inputs": [
+                                        {
+                                            "referenceName": "onprem_source",
+                                            "type": "DatasetReference",
+                                            "parameters": {
+                                                "p_file_name": {
+                                                    "value": "@item().file_name",
+                                                    "type": "Expression"
+                                                }
+                                            }
+                                        }
+                                    ],
+                                    "outputs": [
+                                        {
+                                            "referenceName": "onprem_sink",
+                                            "type": "DatasetReference",
+                                            "parameters": {
+                                                "p_file_name": {
+                                                    "value": "@item().file_name",
+                                                    "type": "Expression"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "policy": {
+                    "elapsedTimeMetric": {}
+                },
+                "parameters": {
+                    "files": {
+                        "type": "array",
+                        "defaultValue": [
+                            {
+                                "file_name": "DimAirline.csv"
+                            },
+                            {
+                                "file_name": "DimPassenger.csv"
+                            },
+                            {
+                                "file_name": "DimFlight.csv"
+                            }
+                        ]
+                    },
+                    "p_mapping_flight": {
+                        "type": "object",
+                        "defaultValue": {
+                            "type": "TabularTranslator",
+                            "mappings": [
+                                {
+                                    "source": {
+                                        "name": "flight_id",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "flight_id",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                },
+                                {
+                                    "source": {
+                                        "name": "flight_number",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "flight_number",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                },
+                                {
+                                    "source": {
+                                        "name": "departure_time",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "departure_time",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                },
+                                {
+                                    "source": {
+                                        "name": "arrival_time",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "arrival_time",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                }
+                            ],
+                            "typeConversion": true,
+                            "typeConversionSettings": {
+                                "allowDataTruncation": true,
+                                "treatBooleanAsNumber": false
+                            }
+                        }
+                    },
+                    "p_mapping_airline": {
+                        "type": "object",
+                        "defaultValue": {
+                            "type": "TabularTranslator",
+                            "mappings": [
+                                {
+                                    "source": {
+                                        "name": "airline_id",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "airline_id",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                },
+                                {
+                                    "source": {
+                                        "name": "airline_name",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "airline_name",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                },
+                                {
+                                    "source": {
+                                        "name": "country",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "country",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                }
+                            ],
+                            "typeConversion": true,
+                            "typeConversionSettings": {
+                                "allowDataTruncation": true,
+                                "treatBooleanAsNumber": false
+                            }
+                        }
+                    },
+                    "p_mapping_passenger": {
+                        "type": "object",
+                        "defaultValue": {
+                            "type": "TabularTranslator",
+                            "mappings": [
+                                {
+                                    "source": {
+                                        "name": "passenger_id",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "passenger_id",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                },
+                                {
+                                    "source": {
+                                        "name": "full_name",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "full_name",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                },
+                                {
+                                    "source": {
+                                        "name": "gender",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "gender",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                },
+                                {
+                                    "source": {
+                                        "name": "age",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "age",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                },
+                                {
+                                    "source": {
+                                        "name": "country",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    },
+                                    "sink": {
+                                        "name": "country",
+                                        "type": "String",
+                                        "physicalType": "String"
+                                    }
+                                }
+                            ],
+                            "typeConversion": true,
+                            "typeConversionSettings": {
+                                "allowDataTruncation": true,
+                                "treatBooleanAsNumber": false
+                            }
+                        }
+                    }
+                },
+                "annotations": [],
+                "lastPublishTime": "2025-08-24T09:28:34Z"
+            },
+            "dependsOn": [
+                "[concat(variables('factoryId'), '/datasets/onprem_source')]",
+                "[concat(variables('factoryId'), '/datasets/onprem_sink')]"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,112 @@
+{
+    "$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "factoryName": {
+            "type": "string",
+            "metadata": "Data Factory name",
+            "defaultValue": "yashchhonkardfproject"
+        },
+        "ls_onprem_file_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'ls_onprem_file'"
+        },
+        "lsdatalake_accountKey": {
+            "type": "secureString",
+            "metadata": "Secure string for 'accountKey' of 'lsdatalake'"
+        },
+        "AzureSqlDatabase1_password": {
+            "type": "secureString",
+            "metadata": "Secure string for 'password' of 'AzureSqlDatabase1'"
+        },
+        "ls_onprem_file_properties_typeProperties_host": {
+            "type": "string",
+            "defaultValue": "C:\\ADF_Project"
+        },
+        "ls_onprem_file_properties_typeProperties_userId": {
+            "type": "string",
+            "defaultValue": "yashs"
+        },
+        "lsdatalake_properties_typeProperties_url": {
+            "type": "string",
+            "defaultValue": "https://adfyashstorageproject.dfs.core.windows.net/"
+        },
+        "HttpServer2_properties_typeProperties_url": {
+            "type": "string",
+            "defaultValue": "https://raw.githubusercontent.com/"
+        },
+        "AzureSqlDatabase1_properties_typeProperties_server": {
+            "type": "string",
+            "defaultValue": "adfprojectyash.database.windows.net"
+        },
+        "AzureSqlDatabase1_properties_typeProperties_database": {
+            "type": "string",
+            "defaultValue": "adfprojectdb"
+        },
+        "AzureSqlDatabase1_properties_typeProperties_userName": {
+            "type": "string",
+            "defaultValue": "adminyash"
+        },
+        "containerUri": {
+            "type": "string",
+            "metadata": "URI to storage account containing linked ARM templates"
+        },
+        "containerSasToken": {
+            "type": "string",
+            "metadata": "Sas token to storage account containing linked ARM templates"
+        }
+    },
+    "variables": {
+        "factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+    },
+    "resources": [
+        {
+            "name": "yashchhonkardfproject_ArmTemplate_0",
+            "type": "Microsoft.Resources/deployments",
+            "apiVersion": "2024-03-01",
+            "properties": {
+                "mode": "incremental",
+                "templateLink": {
+                    "uri": "[concat(parameters('containerUri'), '/ArmTemplate_0.json', parameters('containerSasToken'))]",
+                    "contentVersion": "1.0.0.0"
+                },
+                "parameters": {
+                    "factoryName": {
+                        "value": "[parameters('factoryName')]"
+                    },
+                    "lsdatalake_accountKey": {
+                        "value": "[parameters('lsdatalake_accountKey')]"
+                    },
+                    "AzureSqlDatabase1_password": {
+                        "value": "[parameters('AzureSqlDatabase1_password')]"
+                    },
+                    "ls_onprem_file_password": {
+                        "value": "[parameters('ls_onprem_file_password')]"
+                    },
+                    "lsdatalake_properties_typeProperties_url": {
+                        "value": "[parameters('lsdatalake_properties_typeProperties_url')]"
+                    },
+                    "HttpServer2_properties_typeProperties_url": {
+                        "value": "[parameters('HttpServer2_properties_typeProperties_url')]"
+                    },
+                    "AzureSqlDatabase1_properties_typeProperties_server": {
+                        "value": "[parameters('AzureSqlDatabase1_properties_typeProperties_server')]"
+                    },
+                    "AzureSqlDatabase1_properties_typeProperties_database": {
+                        "value": "[parameters('AzureSqlDatabase1_properties_typeProperties_database')]"
+                    },
+                    "AzureSqlDatabase1_properties_typeProperties_userName": {
+                        "value": "[parameters('AzureSqlDatabase1_properties_typeProperties_userName')]"
+                    },
+                    "ls_onprem_file_properties_typeProperties_host": {
+                        "value": "[parameters('ls_onprem_file_properties_typeProperties_host')]"
+                    },
+                    "ls_onprem_file_properties_typeProperties_userId": {
+                        "value": "[parameters('ls_onprem_file_properties_typeProperties_userId')]"
+                    }
+                }
+            },
+            "dependsOn": []
+        }
+    ]
+}
